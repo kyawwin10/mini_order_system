@@ -2,65 +2,31 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function register(Request $request): JsonResponse
+    public function __construct(private AuthService $auth)
     {
-        $data = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
-        ], [
-            'email.unique' => 'This email is already registered. Please use another one.',
-        ]);
-
-        $user = User::create([
-            'name'     => $data['name'],
-            'email'    => $data['email'],
-            'password' => $data['password'],
-        ]);
-
-        $token = $user->createToken('api-token')->plainTextToken;
-
-        return response()->json([
-            'user'  => $user,
-            'token' => $token,
-        ], 201);
     }
 
-    public function login(Request $request): JsonResponse
+    public function register(RegisterRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'email'    => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
+        return response()->json($this->auth->register($request->validated()), 201);
+    }
 
-        $user = User::where('email', $data['email'])->first();
-
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => ['Your email is wrong.'],
-            ]);
-        }
-
-        if (! Hash::check($data['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => ['Your password is wrong.'],
-            ]);
-        }
-
-        $token = $user->createToken('api-token')->plainTextToken;
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $result = $this->auth->login($request->validated());
 
         return response()->json([
             'message' => 'Login Successfully',
-            'user'  => $user,
-            'token' => $token,
+            'user'    => $result['user'],
+            'token'   => $result['token'],
         ]);
     }
 
@@ -72,13 +38,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        $currentToken = $user->currentAccessToken();
-
-        if ($currentToken) {
-            $currentToken->delete();
-        } else {
-            $user->tokens()->delete();
-        }
+        $this->auth->logout($user);
 
         return response()->json(['message' => 'Logged out']);
     }

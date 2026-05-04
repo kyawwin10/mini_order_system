@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
+use App\Services\ProductService;
 use Illuminate\Http\JsonResponse;
 
 class ProductController extends Controller
 {
+    public function __construct(private ProductService $products)
+    {
+    }
+
     public function index(): JsonResponse
     {
-        return response()->json(Product::orderBy('name')->get());
+        return response()->json($this->products->list());
     }
 }

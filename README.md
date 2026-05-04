@@ -35,24 +35,47 @@ This project includes:
 
 ## Project Structure
 
+### Controllers (HTTP layer only)
 - `app/Http/Controllers/AuthController.php`
-  Handles register, login, logout, and current-user responses.
+  Thin controller — type-hints `RegisterRequest` / `LoginRequest` and delegates to `AuthService`.
 - `app/Http/Controllers/ProductController.php`
-  Returns product data for authenticated users.
+  Delegates product listing to `ProductService`.
 - `app/Http/Controllers/OrderController.php`
-  Creates orders, validates stock, and returns order history.
-- `routes/api.php`
-  API routes for auth, products, and orders.
-- `routes/web.php`
-  Web routes for `/login` and `/dashboard`.
-- `resources/js/app.js`
-  Chooses the Vue page based on the current route.
-- `resources/js/pages/LoginPage.vue`
-  Login and registration flow.
-- `resources/js/pages/DashboardPage.vue`
-  Product list, quantity entry, order placement, and notices.
-- `resources/js/components/AppSidebar.vue`
-  Sidebar used by the dashboard.
+  Type-hints `StoreOrderRequest` and delegates order logic to `OrderService`. Maps `ValidationException` to JSON 422 with an `Insufficient stock` message when applicable.
+
+### Form Requests (validation layer)
+- `app/Http/Requests/Auth/RegisterRequest.php`
+  Rules: `name`, `email` (unique), `password` (min 6). Custom message for `email.unique`.
+- `app/Http/Requests/Auth/LoginRequest.php`
+  Rules: `email`, `password` required.
+- `app/Http/Requests/Order/StoreOrderRequest.php`
+  Rules: `items` required array min:1; `items.*.product_id` integer; `items.*.quantity` integer min:1.
+
+### Services (business logic layer)
+- `app/Services/AuthService.php`
+  `register()`, `login()` (throws `ValidationException` on bad email/password), `logout()`.
+- `app/Services/ProductService.php`
+  `list()` returns products ordered by name.
+- `app/Services/OrderService.php`
+  `listForUser()`, `showForUser()` (403 if not owner), `create()` — full transactional order create with `lockForUpdate` and per-item stock validation.
+
+### Routes & Frontend
+- `routes/api.php` — API routes for auth, products, and orders.
+- `routes/web.php` — Web routes for `/login` and `/dashboard`.
+- `resources/js/app.js` — Chooses the Vue page based on the current route.
+- `resources/js/pages/LoginPage.vue` — Login and registration flow.
+- `resources/js/pages/DashboardPage.vue` — Product list, quantity entry, order placement, and notices.
+- `resources/js/components/AppSidebar.vue` — Sidebar used by the dashboard.
+
+## Architecture Notes
+
+The backend follows a clean separation of concerns:
+
+1. **Controllers** stay thin — they only handle HTTP wiring.
+2. **Form Requests** own all validation rules and custom messages.
+3. **Services** own all business logic, database transactions, and domain rules.
+
+This keeps controllers testable, validation reusable, and business logic free of HTTP concerns.
 
 ## How It Works
 
@@ -205,6 +228,8 @@ Accept: application/json
 | GET | `/api/orders` | Yes | List current user's orders |
 | POST | `/api/orders` | Yes | Create an order |
 | GET | `/api/orders/{order}` | Yes | Show one order owned by the user |
+
+> The three `/orders` endpoints are registered with `Route::apiResource('orders', OrderController::class)->only(['index', 'store', 'show'])` for a concise, RESTful definition. The `/login` and `/dashboard` web routes use `Route::view(...)` since they only render the Vue Blade shell.
 
 ## Order Request Example
 
