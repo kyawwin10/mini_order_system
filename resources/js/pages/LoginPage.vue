@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
+import LoadingSpinner from '../components/LoadingSpinner.vue';
 import api, { setToken } from '../lib/api';
 
 const loading = ref(false);
@@ -67,6 +68,23 @@ async function submitLogin() {
 
 <template>
   <div class="min-h-screen bg-[radial-gradient(circle_at_20%_0%,#f0f9ff_0,#f8fafc_50%,#eef2ff_100%)] text-slate-900">
+    <transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="-translate-y-2 opacity-0"
+      enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="-translate-y-2 opacity-0"
+    >
+      <div
+        v-if="successMsg"
+        class="fixed left-1/2 top-6 z-50 w-[min(90vw,28rem)] -translate-x-1/2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700 shadow-lg"
+        role="status"
+      >
+        {{ successMsg }}
+      </div>
+    </transition>
+
     <div class="mx-auto flex min-h-screen max-w-7xl items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
       <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white/85 p-8 shadow-xl backdrop-blur">
         <div class="flex justify-center items-center">
@@ -79,12 +97,7 @@ async function submitLogin() {
           {{ formError }}
         </div>
 
-        <div
-          v-if="successMsg"
-          class="mt-6 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-        >
-          {{ successMsg }}
-        </div>
+        
 
         <form class="mt-6 space-y-4" @submit.prevent="submitLogin">
           <div>
@@ -161,10 +174,10 @@ async function submitLogin() {
 
           <button
             :disabled="loading"
-            class="inline-flex w-full items-center justify-center rounded-xl  px-4 py-2.5 bg-slate-900 hover:bg-slate-900/90 p-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-xl  px-4 py-2.5 bg-slate-900 hover:bg-slate-900/90 p-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <span v-if="loading">Logging in...</span>
-            <span v-else>Log In</span>
+            <LoadingSpinner v-if="loading" color="text-white" />
+            <span>{{ loading ? 'Logging in...' : 'Log In' }}</span>
           </button>
         </form>
       </div>

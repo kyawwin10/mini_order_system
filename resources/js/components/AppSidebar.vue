@@ -1,4 +1,6 @@
 <script setup>
+import LoadingSpinner from './LoadingSpinner.vue';
+
 defineProps({
   user: {
     type: Object,
@@ -33,10 +35,10 @@ defineEmits(['logout']);
         <button
             :disabled="busy"
             @click="$emit('logout')"
-            class="mt-4 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-900 p-3 text-sm font-medium text-white transition hover:bg-slate-900/90 disabled:opacity-50"
+            class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2 bg-slate-900 p-3 text-sm font-medium text-white transition hover:bg-slate-900/90 disabled:opacity-50"
         >
-            <span v-if="busy">Logging out...</span>
-            <span v-else>Logout</span>
+            <LoadingSpinner v-if="busy" color="text-white" />
+            <span>{{ busy ? 'Logging out...' : 'Logout' }}</span>
         </button>
       </div>
     </footer>

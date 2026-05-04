@@ -293,6 +293,27 @@ The dashboard UI supports:
 
 The sidebar and dashboard are rendered from Vue components inside Laravel's Blade shell.
 
+### Loading States
+
+The frontend has consistent loading feedback for every async action:
+
+- A reusable `LoadingSpinner` component (`resources/js/components/LoadingSpinner.vue`) is used across pages.
+- **Login page** — the Log In button shows an inline spinner while the request is in flight; inputs and the button are disabled.
+- **Dashboard page**:
+  - Initial mount shows a 6-card skeleton grid while `/me` and `/products` are resolving.
+  - The Refresh button shows a spinner and is disabled while reloading products.
+  - The Place Order button shows a spinner and is disabled while submitting an order or when the cart is empty.
+  - An empty state ("No products available.") is shown when the product list is empty after loading.
+- **Sidebar** — the Logout button shows a spinner and is disabled while signing out.
+
+### Toast Notifications
+
+Success and error messages are shown as a centered top toast on both the login and dashboard pages:
+
+- Fixed-position toast at the top of the viewport with a fade + slide transition.
+- Error toasts use a rose color scheme; success toasts use an emerald color scheme.
+- Order success toasts auto-hide after 3 seconds; error toasts stay until cleared by the next action.
+
 ## Useful Commands
 
 ```bash

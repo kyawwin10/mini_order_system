@@ -1,12 +1,14 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import AppSidebar from '../components/AppSidebar.vue';
+import LoadingSpinner from '../components/LoadingSpinner.vue';
 import api, { authHeaders, clearToken, getToken } from '../lib/api';
 
 const user = ref(null);
 const products = ref([]);
 const cart = reactive({});
 
+const initialLoading = ref(true);
 const loading = reactive({
   products: false,
   order: false,
@@ -184,9 +186,14 @@ async function logout() {
 }
 
 onMounted(async () => {
-  await fetchMe();
-  if (user.value) {
-    await fetchProducts();
+  initialLoading.value = true;
+  try {
+    await fetchMe();
+    if (user.value) {
+      await fetchProducts();
+    }
+  } finally {
+    initialLoading.value = false;
   }
 });
 
@@ -199,6 +206,26 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="min-h-screen bg-[radial-gradient(circle_at_20%_0%,#f0f9ff_0,#f8fafc_50%,#eef2ff_100%)] text-slate-900">
+    <transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="-translate-y-2 opacity-0"
+      enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="-translate-y-2 opacity-0"
+    >
+      <div
+        v-if="notice.message"
+        class="fixed left-1/2 top-6 z-50 w-[min(90vw,28rem)] -translate-x-1/2 rounded-xl border px-4 py-3 text-center text-sm font-medium shadow-lg"
+        :class="notice.type === 'error'
+          ? 'border-rose-300 bg-rose-50 text-rose-700'
+          : 'border-emerald-300 bg-emerald-50 text-emerald-700'"
+        role="status"
+      >
+        {{ notice.message }}
+      </div>
+    </transition>
+
     <div class="mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div class="grid min-h-[80vh] grid-cols-1 gap-4 lg:grid-cols-[20%_80%]">
         <AppSidebar :user="user" :busy="loading.logout" @logout="logout" />
@@ -212,24 +239,37 @@ onBeforeUnmount(() => {
             <button
               :disabled="loading.products"
               @click="fetchProducts"
-              class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+              class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
             >
-              <span v-if="loading.products">Refreshing...</span>
-              <span v-else>Refresh</span>
+              <LoadingSpinner v-if="loading.products" />
+              <span>{{ loading.products ? 'Refreshing...' : 'Refresh' }}</span>
             </button>
           </div>
 
           <div
-            v-if="notice.message"
-            class="mb-4 rounded-xl border px-4 py-3 text-sm"
-            :class="notice.type === 'error'
-              ? 'border-rose-300 bg-rose-50 text-rose-700'
-              : 'border-emerald-300 bg-emerald-50 text-emerald-700'"
+            v-if="initialLoading || (loading.products && products.length === 0)"
+            class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
           >
-            {{ notice.message }}
+            <div
+              v-for="n in 6"
+              :key="n"
+              class="animate-pulse rounded-xl border border-slate-200 bg-slate-50 p-4"
+            >
+              <div class="h-4 w-2/3 rounded bg-slate-200"></div>
+              <div class="mt-3 h-3 w-1/3 rounded bg-slate-200"></div>
+              <div class="mt-2 h-3 w-1/4 rounded bg-slate-200"></div>
+              <div class="mt-4 h-8 w-full rounded bg-slate-200"></div>
+            </div>
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div
+            v-else-if="products.length === 0"
+            class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500"
+          >
+            No products available.
+          </div>
+
+          <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <article
               v-for="product in products"
               :key="product.id"
@@ -265,10 +305,10 @@ onBeforeUnmount(() => {
               <button
                 :disabled="loading.order || cartItems.length === 0"
                 @click="placeOrder"
-                class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-900/90 disabled:cursor-not-allowed disabled:opacity-50"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-900/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span v-if="loading.order">Placing order...</span>
-                <span v-else>Place Order</span>
+                <LoadingSpinner v-if="loading.order" color="text-white" />
+                <span>{{ loading.order ? 'Placing order...' : 'Place Order' }}</span>
               </button>
             </div>
           </div>
